@@ -1,4 +1,4 @@
-const { body, validationResult } = require("express-validator");
+const { body, param, validationResult } = require("express-validator");
 
 const handleErrors = (req, res, next) => {
   const errors = validationResult(req);
@@ -18,5 +18,26 @@ exports.validateRegister = [
 exports.validateLogin = [
   body("email").isEmail().withMessage("Valid email is required"),
   body("password").notEmpty().withMessage("Password is required"),
+  handleErrors,
+];
+
+exports.validateTask = [
+  body("title").trim().notEmpty().withMessage("Title is required"),
+  body("priority").optional().isIn(["low", "medium", "high"]).withMessage("Invalid priority"),
+  body("status").optional().isIn(["todo", "in-progress", "done"]).withMessage("Invalid status"),
+  body("deadline").optional({ values: "falsy" }).isISO8601().withMessage("Invalid deadline"),
+  handleErrors,
+];
+
+exports.validateTaskUpdate = [
+  body("title").optional().trim().notEmpty().withMessage("Title cannot be empty"),
+  body("priority").optional().isIn(["low", "medium", "high"]).withMessage("Invalid priority"),
+  body("status").optional().isIn(["todo", "in-progress", "done"]).withMessage("Invalid status"),
+  body("deadline").optional({ values: "falsy" }).isISO8601().withMessage("Invalid deadline"),
+  handleErrors,
+];
+
+exports.validateId = [
+  param("id").isMongoId().withMessage("Invalid task id"),
   handleErrors,
 ];
