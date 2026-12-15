@@ -11,7 +11,9 @@ const handleErrors = (req, res, next) => {
 exports.validateRegister = [
   body("name").trim().notEmpty().withMessage("Name is required"),
   body("email").isEmail().withMessage("Valid email is required"),
-  body("password").isLength({ min: 8 }).withMessage("Password must be at least 8 characters"),
+  body("password")
+    .isLength({ min: 8 })
+    .withMessage("Password must be at least 8 characters"),
   handleErrors,
 ];
 
@@ -23,21 +25,50 @@ exports.validateLogin = [
 
 exports.validateTask = [
   body("title").trim().notEmpty().withMessage("Title is required"),
-  body("priority").optional().isIn(["low", "medium", "high"]).withMessage("Invalid priority"),
-  body("status").optional().isIn(["todo", "in-progress", "done"]).withMessage("Invalid status"),
-  body("deadline").optional({ values: "falsy" }).isISO8601().withMessage("Invalid deadline"),
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high"])
+    .withMessage("Invalid priority"),
+  body("status")
+    .optional()
+    .isIn(["todo", "in-progress", "done"])
+    .withMessage("Invalid status"),
+  body("deadline")
+    .optional({ values: "falsy" })
+    .isISO8601()
+    .withMessage("Invalid deadline"),
   handleErrors,
 ];
 
 exports.validateTaskUpdate = [
-  body("title").optional().trim().notEmpty().withMessage("Title cannot be empty"),
-  body("priority").optional().isIn(["low", "medium", "high"]).withMessage("Invalid priority"),
-  body("status").optional().isIn(["todo", "in-progress", "done"]).withMessage("Invalid status"),
-  body("deadline").optional({ values: "falsy" }).isISO8601().withMessage("Invalid deadline"),
+  body("title")
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage("Title cannot be empty"),
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high"])
+    .withMessage("Invalid priority"),
+  body("status")
+    .optional()
+    .isIn(["todo", "in-progress", "done"])
+    .withMessage("Invalid status"),
+  body("deadline")
+    .optional({ values: "falsy" })
+    .isISO8601()
+    .withMessage("Invalid deadline"),
   handleErrors,
 ];
 
 exports.validateId = [
   param("id").isMongoId().withMessage("Invalid task id"),
+  handleErrors,
+];
+exports.validateAi = [
+  body("title")
+    .trim()
+    .notEmpty()
+    .withMessage("Title is required for AI suggestions"),
   handleErrors,
 ];
