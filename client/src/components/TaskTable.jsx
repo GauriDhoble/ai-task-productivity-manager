@@ -20,15 +20,36 @@ export default function TaskTable({ tasks, onEdit, onDelete }) {
         <tbody>
           {tasks.map((t) => (
             <tr key={t._id}>
-              <td className="strong">{t.title}</td>
+              <td className="strong">
+                {t.title}
+                {t.subtasks?.length > 0 && (
+                  <div className="muted small">
+                    {t.subtasks.filter((s) => s.done).length}/
+                    {t.subtasks.length} steps done
+                  </div>
+                )}
+              </td>{" "}
               <td>{t.category}</td>
-              <td><span className={`badge badge-${t.priority}`}>{PRIORITY[t.priority]}</span></td>
+              <td>
+                <span className={`badge badge-${t.priority}`}>
+                  {PRIORITY[t.priority]}
+                </span>
+              </td>
               <td>{STATUS[t.status]}</td>
-              <td className={isOverdue(t) ? "overdue" : ""}>{formatDate(t.deadline)}</td>
+              <td className={isOverdue(t) ? "overdue" : ""}>
+                {formatDate(t.deadline)}
+              </td>
               {onEdit && (
                 <td>
-                  <button className="link-btn" onClick={() => onEdit(t)}>Edit</button>
-                  <button className="link-btn danger" onClick={() => onDelete(t)}>Delete</button>
+                  <button className="link-btn" onClick={() => onEdit(t)}>
+                    Edit
+                  </button>
+                  <button
+                    className="link-btn danger"
+                    onClick={() => onDelete(t)}
+                  >
+                    Delete
+                  </button>
                 </td>
               )}
             </tr>

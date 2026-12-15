@@ -139,3 +139,26 @@ a { color: #4F46E5; font-weight: 600; text-decoration: none; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .form-row { grid-template-columns: 1fr; }
 }
+/* ---------- AI ---------- */
+.ai-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ai-panel {
+  background: #fff; border: 1px solid #D9D6FE; border-radius: 12px; padding: 18px;
+  display: flex; flex-direction: column; gap: 12px; align-self: flex-start;
+}
+.ai-title { font-weight: 700; color: #4F46E5; font-size: 14px; }
+.ai-steps { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8; }
+.dash-grid { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.dash-main { flex: 2; min-width: 320px; }
+.ai-panel { flex: 1; min-width: 260px; }
+.muted.small, .small { font-size: 12px; font-weight: 400; margin-top: 2px; }
+
+.subtask-box { background: #F5F4FF; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.subtask-title { font-size: 12px; font-weight: 700; color: #4F46E5; }
+.subtask-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.modal .subtask-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.done-text { text-decoration: line-through; color: #5B5B75; }
+
+.skeleton-list { display: flex; flex-direction: column; gap: 10px; }
+.skeleton { height: 14px; background: #ECECF3; border-radius: 6px; animation: pulse 1.2s ease-in-out infinite; }
+.skeleton.short { width: 60%; }
+@keyframes pulse { 50% { opacity: 0.5; } }
