@@ -4,7 +4,7 @@ import { getBreakdown, getDescription } from "../services/aiService";
 import { toInputDate } from "../utils/formatDate";
 import { getStatusForSubtasks } from "../utils/getStatusForSubtasks";
 import { DEFAULT_TASK_CATEGORIES } from "../constants/categories";
-import DropdownSelect from "./DropdownSelect";
+import DropdownSelect, { shouldOpenDropdownUp } from "./DropdownSelect";
 
 export default function TaskForm({ task, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -52,12 +52,7 @@ export default function TaskForm({ task, onClose, onSaved }) {
   );
   const openCategorySuggestions = () => {
     const rect = categoryInputRef.current?.getBoundingClientRect();
-    const menuHeight = Math.min(320, window.innerHeight * 0.5, visibleCategorySuggestions.length * 42 + 12);
-    setCategorySuggestionsOpenUp(Boolean(
-      rect &&
-      window.innerHeight - rect.bottom < menuHeight &&
-      rect.top > window.innerHeight - rect.bottom,
-    ));
+    setCategorySuggestionsOpenUp(shouldOpenDropdownUp(rect, visibleCategorySuggestions.length));
     setCategorySuggestionsOpen(true);
   };
 

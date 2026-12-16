@@ -1,5 +1,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+export const shouldOpenDropdownUp = (rect, optionCount) => {
+  if (!rect) return false;
+
+  const optionHeight = window.matchMedia("(max-width: 600px)").matches ? 44 : 42;
+  const menuHeight = Math.min(
+    320,
+    window.innerHeight * 0.5,
+    Math.max(50, optionCount * optionHeight + 14),
+  );
+  const spaceBelow = window.innerHeight - rect.bottom;
+  return spaceBelow < menuHeight && rect.top > spaceBelow;
+};
+
 export default function DropdownSelect({
   label,
   prefix = "",
@@ -23,12 +36,7 @@ export default function DropdownSelect({
 
     const trigger = containerRef.current?.querySelector(".dropdown-trigger");
     const rect = trigger?.getBoundingClientRect();
-    const menuHeight = Math.min(320, window.innerHeight * 0.5, options.length * 42 + 12);
-    setOpenUp(Boolean(
-      rect &&
-      window.innerHeight - rect.bottom < menuHeight &&
-      rect.top > window.innerHeight - rect.bottom,
-    ));
+    setOpenUp(shouldOpenDropdownUp(rect, options.length));
     setOpen(true);
   };
 
@@ -46,12 +54,7 @@ export default function DropdownSelect({
     };
     const repositionOnResize = () => {
       const rect = containerRef.current?.querySelector(".dropdown-trigger")?.getBoundingClientRect();
-      if (!rect) return;
-      const menuHeight = Math.min(320, window.innerHeight * 0.5, options.length * 42 + 12);
-      setOpenUp(
-        window.innerHeight - rect.bottom < menuHeight &&
-        rect.top > window.innerHeight - rect.bottom,
-      );
+      setOpenUp(shouldOpenDropdownUp(rect, options.length));
     };
 
     document.addEventListener("pointerdown", closeOnOutsideClick);
