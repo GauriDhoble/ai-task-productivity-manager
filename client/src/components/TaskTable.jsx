@@ -31,7 +31,7 @@ export default function TaskTable({ tasks, onEdit, onDelete }) {
         <tbody>
           {tasks.map((t) => (
             <tr key={t._id}>
-              <td className="strong">
+              <td className="strong" data-label="Title">
                 <Link to={`/tasks/${t._id}`} className="title-link">{t.title}</Link>
                 {t.subtasks?.length > 0 && (
                   <div className="muted small">
@@ -39,13 +39,13 @@ export default function TaskTable({ tasks, onEdit, onDelete }) {
                   </div>
                 )}
               </td>
-              <td>{t.category}</td>
-              <td>
+              <td data-label="Category">{t.category}</td>
+              <td data-label="Priority">
                 <span className={`badge badge-${t.priority}`}>{PRIORITY[t.priority]}</span>
               </td>
-              <td>{STATUS[t.status]}</td>
-              <td className={isOverdue(t) ? "overdue" : ""}>{formatDate(t.deadline)}</td>
-              <td>
+              <td data-label="Status">{STATUS[t.status]}</td>
+              <td data-label="Deadline" className={isOverdue(t) ? "overdue" : ""}>{formatDate(t.deadline)}</td>
+              <td data-label="Actions">
                 <div className="row-actions">
                   <Link
                     to={`/tasks/${t._id}`}

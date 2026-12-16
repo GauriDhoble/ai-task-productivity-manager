@@ -25,6 +25,12 @@ exports.validateLogin = [
 
 exports.validateTask = [
   body("title").trim().notEmpty().withMessage("Title is required"),
+  body("description")
+    .trim()
+    .notEmpty()
+    .withMessage("Description is required")
+    .isLength({ max: 1000 })
+    .withMessage("Description must be 1000 characters or less"),
   body("priority")
     .optional()
     .isIn(["low", "medium", "high"])
@@ -46,6 +52,13 @@ exports.validateTaskUpdate = [
     .trim()
     .notEmpty()
     .withMessage("Title cannot be empty"),
+  body("description")
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage("Description cannot be empty")
+    .isLength({ max: 1000 })
+    .withMessage("Description must be 1000 characters or less"),
   body("priority")
     .optional()
     .isIn(["low", "medium", "high"])

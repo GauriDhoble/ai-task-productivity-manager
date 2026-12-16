@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { createTask, updateTask } from "../services/taskService";
+import { useEffect, useState } from "react";
+import { createTask, getCategories, updateTask } from "../services/taskService";
 import { getBreakdown, getDescription } from "../services/aiService";
 import { toInputDate } from "../utils/formatDate";
+import { getStatusForSubtasks } from "../utils/getStatusForSubtasks";
+import { DEFAULT_TASK_CATEGORIES } from "../constants/categories";
 
 export default function TaskForm({ task, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -9,16 +11,37 @@ export default function TaskForm({ task, onClose, onSaved }) {
     description: task?.description || "",
     priority: task?.priority || "medium",
     status: task?.status || "todo",
-    category: task?.category || "General",
+    category: task?.category || "",
     deadline: toInputDate(task?.deadline),
   });
   const [subtasks, setSubtasks] = useState(task?.subtasks || []);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState("");
   const [aiError, setAiError] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [categoryLoadError, setCategoryLoadError] = useState("");
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  useEffect(() => {
+    getCategories()
+      .then((res) => setCategories(res.data.categories))
+      .catch(() => setCategoryLoadError("Saved categories could not be loaded. You can still enter a new category."));
+  }, []);
+
+  const categorySuggestions = [
+    ...new Set([
+      ...DEFAULT_TASK_CATEGORIES,
+      ...categories.map(({ name }) => name),
+    ]),
+  ];
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setFieldErrors((current) => ({ ...current, [name]: "" }));
+    setError("");
+  };
 
   const runAi = async (kind) => {
     if (!form.title.trim()) {
@@ -54,10 +77,20 @@ export default function TaskForm({ task, onClose, onSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    const nextFieldErrors = {};
+    if (!form.title.trim()) nextFieldErrors.title = "Title is required.";
+    if (!form.description.trim()) nextFieldErrors.description = "Description is required.";
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0) return;
+
     try {
       setSaving(true);
+      const status = getStatusForSubtasks(subtasks, form.status);
       const payload = {
         ...form,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        status,
         deadline: form.deadline || null,
         subtasks: subtasks.map(({ title, done }) => ({ title, done })),
       };
@@ -73,15 +106,36 @@ export default function TaskForm({ task, onClose, onSaved }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit} noValidate>
         <h2>{task ? "Edit task" : "New task"}</h2>
 
-        <label>Title
-          <input className="input" name="title" value={form.title} onChange={handleChange} required maxLength={120} />
+        <label><span>Title <span className="required-mark">*</span></span>
+          <input
+            className={`input${fieldErrors.title ? " input-invalid" : ""}`}
+            name="title"
+            value={form.title}
+            onChange={handleChange}
+            required
+            maxLength={120}
+            aria-invalid={!!fieldErrors.title}
+            aria-describedby={fieldErrors.title ? "task-title-error" : undefined}
+          />
+          {fieldErrors.title && <span className="field-error" id="task-title-error">{fieldErrors.title}</span>}
         </label>
 
-        <label>Description
-          <textarea className="input" name="description" rows={3} value={form.description} onChange={handleChange} />
+        <label><span>Description <span className="required-mark">*</span></span>
+          <textarea
+            className={`input${fieldErrors.description ? " input-invalid" : ""}`}
+            name="description"
+            rows={3}
+            value={form.description}
+            onChange={handleChange}
+            required
+            maxLength={1000}
+            aria-invalid={!!fieldErrors.description}
+            aria-describedby={fieldErrors.description ? "task-description-error" : undefined}
+          />
+          {fieldErrors.description && <span className="field-error" id="task-description-error">{fieldErrors.description}</span>}
         </label>
 
         <div className="ai-actions">
@@ -128,7 +182,19 @@ export default function TaskForm({ task, onClose, onSaved }) {
 
         <div className="form-row">
           <label>Category
-            <input className="input" name="category" value={form.category} onChange={handleChange} />
+            <input
+              className="input"
+              name="category"
+              value={form.category}
+              onChange={handleChange}
+              list="task-category-options"
+              placeholder="e.g. Work, Personal"
+              maxLength={60}
+              required
+            />
+            <datalist id="task-category-options">
+              {categorySuggestions.map((name) => <option key={name} value={name} />)}
+            </datalist>
           </label>
           <label>Deadline
             <input className="input" type="date" name="deadline" value={form.deadline} onChange={handleChange} />
@@ -136,6 +202,7 @@ export default function TaskForm({ task, onClose, onSaved }) {
         </div>
 
         {error && <p className="error-text">{error}</p>}
+        {categoryLoadError && <p className="muted small">{categoryLoadError}</p>}
 
         <div className="modal-actions">
           <button type="button" className="btn-outline btn-auto" onClick={onClose}>Cancel</button>

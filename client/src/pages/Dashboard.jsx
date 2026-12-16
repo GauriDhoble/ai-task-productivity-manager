@@ -11,6 +11,7 @@ import AiSuggestions from "../components/AiSuggestions";
 import Loader from "../components/Loader";
 import ErrorMessage from "../components/ErrorMessage";
 import EmptyState from "../components/EmptyState";
+import { TableSkeleton } from "../components/Skeleton";
 
 const DEFAULT_FILTERS = { status: "", priority: "", category: "", sort: "newest" };
 
@@ -34,6 +35,7 @@ export default function Dashboard() {
 
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [categoriesError, setCategoriesError] = useState("");
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
 
@@ -64,9 +66,10 @@ export default function Dashboard() {
   const loadCategories = useCallback(async () => {
     try {
       const res = await getCategories();
-      setCategories(res.data);
+      setCategories(res.data.categories);
+      setCategoriesError("");
     } catch {
-      /* category list optional hai */
+      setCategoriesError("Could not load category options.");
     }
   }, []);
 
@@ -134,6 +137,7 @@ export default function Dashboard() {
             onChange={handleFilter}
             categories={categories}
           />
+          {categoriesError && <p className="error-text">{categoriesError}</p>}
 
           <div className="dash-grid">
             <div className="dash-main">

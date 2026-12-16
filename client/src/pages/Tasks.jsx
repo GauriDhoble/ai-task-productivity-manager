@@ -1,5 +1,6 @@
-    import { useCallback, useEffect, useState } from "react";
-import { getTasks, deleteTask } from "../services/taskService";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { getTasks, getCategories, deleteTask } from "../services/taskService";
 import TaskTable from "../components/TaskTable";
 import TaskFilters from "../components/TaskFilters";
 import TaskForm from "../components/TaskForm";
@@ -9,20 +10,35 @@ import ErrorMessage from "../components/ErrorMessage";
 import EmptyState from "../components/EmptyState";
 
 const DEFAULT_FILTERS = { status: "", priority: "", category: "", sort: "newest" };
+const PAGE_SIZE = 5;
 
 export default function Tasks() {
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get("applyCategory") ? searchParams.get("category") || "" : "";
   const [tasks, setTasks] = useState([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState({ ...DEFAULT_FILTERS, category: initialCategory });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [formTask, setFormTask] = useState(undefined); // undefined = closed, null = new, object = edit
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [categoriesError, setCategoriesError] = useState("");
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await getCategories();
+      setCategories(res.data.categories);
+      setCategoriesError("");
+    } catch {
+      setCategoriesError("Could not load category options.");
+    }
+  }, []);
 
   // search ko thoda ruk ke bhejo, har key par API call na ho
   useEffect(() => {
@@ -37,7 +53,7 @@ export default function Tasks() {
     try {
       setLoading(true);
       setError("");
-      const params = { page, limit: 8, search: debounced, ...filters };
+      const params = { page, limit: PAGE_SIZE, search: debounced, ...filters };
       Object.keys(params).forEach((k) => params[k] === "" && delete params[k]);
       const res = await getTasks(params);
       setTasks(res.data.tasks);
@@ -54,6 +70,10 @@ export default function Tasks() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
   const handleFilter = (key, value) => {
     setFilters({ ...filters, [key]: value });
     setPage(1);
@@ -64,6 +84,7 @@ export default function Tasks() {
       setDeleting(true);
       await deleteTask(toDelete._id);
       setToDelete(null);
+      loadCategories();
       if (tasks.length === 1 && page > 1) setPage(page - 1);
       else load();
     } catch {
@@ -83,7 +104,8 @@ export default function Tasks() {
         <button className="btn-primary btn-auto" onClick={() => setFormTask(null)}>+ New task</button>
       </div>
 
-      <TaskFilters search={search} onSearch={setSearch} filters={filters} onChange={handleFilter} />
+      <TaskFilters search={search} onSearch={setSearch} filters={filters} onChange={handleFilter} categories={categories} />
+      {categoriesError && <p className="error-text">{categoriesError}</p>}
 
       {loading && <Loader />}
       {!loading && error && <ErrorMessage message={error} onRetry={load} />}
@@ -118,6 +140,7 @@ export default function Tasks() {
           onSaved={() => {
             setFormTask(undefined);
             load();
+            loadCategories();
           }}
         />
       )}

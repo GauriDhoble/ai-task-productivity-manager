@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { getTask, updateTask, deleteTask } from "../services/taskService";
-import { getBreakdown } from "../services/aiService";
+import { getTask } from "../services/taskService";
 import { formatFullDate, isOverdue } from "../utils/formatDate";
-import TaskForm from "../components/TaskForm";
-import ConfirmModal from "../components/ConfirmModal";
 import ErrorMessage from "../components/ErrorMessage";
 import { DetailSkeleton } from "../components/Skeleton";
 
@@ -17,12 +14,6 @@ export default function TaskDetail() {
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -44,62 +35,6 @@ export default function TaskDetail() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const saveSubtasks = async (subtasks) => {
-    try {
-      setActionError("");
-      const clean = subtasks.map(({ title, done }) => ({ title, done }));
-      const res = await updateTask(id, { subtasks: clean });
-      setTask(res.data);
-    } catch {
-      setActionError("Could not update steps. Please try again.");
-    }
-  };
-
-  const toggleStep = (i) =>
-    saveSubtasks(
-      task.subtasks.map((s, idx) => (idx === i ? { ...s, done: !s.done } : s)),
-    );
-
-  const suggestMore = async () => {
-    try {
-      setAiLoading(true);
-      setAiError("");
-      const res = await getBreakdown({
-        title: task.title,
-        description: task.description,
-      });
-      const have = new Set(task.subtasks.map((s) => s.title.toLowerCase()));
-      const fresh = res.data.steps.filter((s) => !have.has(s.toLowerCase()));
-      if (fresh.length === 0) {
-        setAiError("No new steps to add. This task is already well planned.");
-        return;
-      }
-      await saveSubtasks([
-        ...task.subtasks,
-        ...fresh.map((title) => ({ title, done: false })),
-      ]);
-    } catch (err) {
-      setAiError(
-        err.response?.data?.message ||
-          "AI service is unavailable. Please try again.",
-      );
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      setDeleting(true);
-      await deleteTask(id);
-      navigate("/tasks");
-    } catch {
-      setActionError("Could not delete the task.");
-      setConfirmDelete(false);
-      setDeleting(false);
-    }
-  };
 
   if (loading) return <DetailSkeleton />;
   if (error) {
@@ -146,23 +81,7 @@ export default function TaskDetail() {
           {PRIORITY[task.priority]}
         </span>
         <span className="badge badge-status">{STATUS[task.status]}</span>
-        <div className="detail-actions">
-          <button
-            className="btn-outline btn-auto"
-            onClick={() => setEditing(true)}
-          >
-            Edit
-          </button>
-          <button
-            className="btn-outline btn-auto danger-outline"
-            onClick={() => setConfirmDelete(true)}
-          >
-            Delete
-          </button>
-        </div>
       </div>
-
-      {actionError && <p className="error-text">{actionError}</p>}
 
       <div className="detail-grid">
         <div className="detail-main">
@@ -187,17 +106,15 @@ export default function TaskDetail() {
               />
             </div>
             {steps.length === 0 && (
-              <p className="muted">No steps yet. Ask AI to suggest some.</p>
+              <p className="muted">No steps have been added to this task.</p>
             )}
             {steps.map((s, i) => (
-              <label className="step-item" key={s._id || i}>
-                <input
-                  type="checkbox"
-                  checked={s.done}
-                  onChange={() => toggleStep(i)}
-                />
+              <div className="step-item" key={s._id || i}>
+                <span className={`step-checkbox${s.done ? " checked" : ""}`} aria-hidden="true">
+                  {s.done ? "✓" : ""}
+                </span>
                 <span className={s.done ? "done-text" : ""}>{s.title}</span>
-              </label>
+              </div>
             ))}
           </div>
         </div>
@@ -222,51 +139,8 @@ export default function TaskDetail() {
             </div>
           </div>
 
-          <div className="ai-panel">
-            <div className="ai-title">✦ AI assistant</div>
-            <p className="muted">Need more steps for this task?</p>
-            {aiLoading && (
-              <div className="skeleton-list">
-                <div className="skeleton" />
-                <div className="skeleton short" />
-              </div>
-            )}
-            {aiError && <p className="error-text">{aiError}</p>}
-            <button
-              className="btn-primary"
-              onClick={suggestMore}
-              disabled={aiLoading}
-            >
-              {aiLoading
-                ? "AI is thinking..."
-                : aiError
-                  ? "Try again"
-                  : "Suggest more steps"}
-            </button>
-          </div>
         </div>
       </div>
-
-      {editing && (
-        <TaskForm
-          task={task}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
-            setEditing(false);
-            load();
-          }}
-        />
-      )}
-
-      {confirmDelete && (
-        <ConfirmModal
-          title="Delete task?"
-          message={`"${task.title}" will be permanently deleted.`}
-          loading={deleting}
-          onConfirm={handleDelete}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      )}
     </>
   );
 }

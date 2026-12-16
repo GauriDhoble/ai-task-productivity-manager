@@ -69,6 +69,21 @@ exports.getStats = async (req, res, next) => {
   }
 };
 
+// GET /api/tasks/categories
+exports.getCategories = async (req, res, next) => {
+  try {
+    const categories = await Task.aggregate([
+      { $match: { user: req.user._id, category: { $exists: true, $ne: "" } } },
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, name: "$_id", count: 1 } },
+    ]);
+    res.json({ categories });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET /api/tasks/:id
 exports.getTask = async (req, res, next) => {
   try {
