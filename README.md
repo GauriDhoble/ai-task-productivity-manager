@@ -7,7 +7,6 @@ Submitted to: [SyncSaS Technologies on GitHub]
 
 - [Features](#features)
 - [Tech Stack](#tech-stack)
-- [Screenshots](#screenshots)
 - [Project Structure](#project-structure)
 - [Architecture](#architecture)
 - [Technical Decisions](#technical-decisions)
