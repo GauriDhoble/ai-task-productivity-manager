@@ -184,7 +184,7 @@ Real values must never be committed. See `.env.example` for the template.
 
 ## AI Tools and External Services Used
 
-- [Claude (Anthropic): used as a coding and learning assistant. Replace this line and list every tool you actually used.]
+- [Claude (Anthropic): used as a coding and learning assistant.]
 - MongoDB (Atlas) for the database
 - No external AI API is called by the application (mock AI service)
 
