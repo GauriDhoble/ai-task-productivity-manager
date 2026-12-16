@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createTask, getCategories, updateTask } from "../services/taskService";
 import { getBreakdown, getDescription } from "../services/aiService";
 import { toInputDate } from "../utils/formatDate";
 import { getStatusForSubtasks } from "../utils/getStatusForSubtasks";
 import { DEFAULT_TASK_CATEGORIES } from "../constants/categories";
+import DropdownSelect from "./DropdownSelect";
 
 export default function TaskForm({ task, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -22,6 +23,9 @@ export default function TaskForm({ task, onClose, onSaved }) {
   const [aiError, setAiError] = useState("");
   const [categories, setCategories] = useState([]);
   const [categoryLoadError, setCategoryLoadError] = useState("");
+  const [categorySuggestionsOpen, setCategorySuggestionsOpen] = useState(false);
+  const [categorySuggestionsOpenUp, setCategorySuggestionsOpenUp] = useState(false);
+  const categoryInputRef = useRef(null);
 
   useEffect(() => {
     getCategories()
@@ -36,11 +40,25 @@ export default function TaskForm({ task, onClose, onSaved }) {
     ]),
   ];
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleFieldChange = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => ({ ...current, [name]: "" }));
     setError("");
+  };
+
+  const handleChange = (e) => handleFieldChange(e.target.name, e.target.value);
+  const visibleCategorySuggestions = categorySuggestions.filter((name) =>
+    name.toLowerCase().includes(form.category.trim().toLowerCase()),
+  );
+  const openCategorySuggestions = () => {
+    const rect = categoryInputRef.current?.getBoundingClientRect();
+    const menuHeight = Math.min(320, window.innerHeight * 0.5, visibleCategorySuggestions.length * 42 + 12);
+    setCategorySuggestionsOpenUp(Boolean(
+      rect &&
+      window.innerHeight - rect.bottom < menuHeight &&
+      rect.top > window.innerHeight - rect.bottom,
+    ));
+    setCategorySuggestionsOpen(true);
   };
 
   const runAi = async (kind) => {
@@ -57,7 +75,7 @@ export default function TaskForm({ task, onClose, onSaved }) {
           category: form.category,
           priority: form.priority,
         });
-        setForm((f) => ({ ...f, description: res.data.description }));
+        handleFieldChange("description", res.data.description);
       } else {
         const res = await getBreakdown({ title: form.title, description: form.description });
         const steps = res.data.steps.map((title) => ({ title, done: false }));
@@ -164,38 +182,99 @@ export default function TaskForm({ task, onClose, onSaved }) {
         )}
 
         <div className="form-row">
-          <label>Priority
-            <select className="input" name="priority" value={form.priority} onChange={handleChange}>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-          <label>Status
-            <select className="input" name="status" value={form.status} onChange={handleChange}>
-              <option value="todo">To do</option>
-              <option value="in-progress">In progress</option>
-              <option value="done">Done</option>
-            </select>
-          </label>
+          <div className="form-field">
+            <span className="form-field-label">Priority</span>
+            <DropdownSelect
+              label="Priority"
+              value={form.priority}
+              onChange={(value) => handleFieldChange("priority", value)}
+              options={[
+                { label: "Low", value: "low" },
+                { label: "Medium", value: "medium" },
+                { label: "High", value: "high" },
+              ]}
+            />
+          </div>
+          <div className="form-field">
+            <span className="form-field-label">Status</span>
+            <DropdownSelect
+              label="Status"
+              value={form.status}
+              onChange={(value) => handleFieldChange("status", value)}
+              options={[
+                { label: "To do", value: "todo" },
+                { label: "In progress", value: "in-progress" },
+                { label: "Done", value: "done" },
+              ]}
+            />
+          </div>
         </div>
 
         <div className="form-row">
-          <label>Category
-            <input
-              className="input"
-              name="category"
-              value={form.category}
-              onChange={handleChange}
-              list="task-category-options"
-              placeholder="e.g. Work, Personal"
-              maxLength={60}
-              required
-            />
-            <datalist id="task-category-options">
-              {categorySuggestions.map((name) => <option key={name} value={name} />)}
-            </datalist>
-          </label>
+          <div className="form-field">
+            <label htmlFor="task-category"><span>Category <span className="required-mark">*</span></span></label>
+            <div
+              className="category-input-control"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setCategorySuggestionsOpen(false);
+                }
+              }}
+            >
+              <input
+                className="input"
+                id="task-category"
+                name="category"
+                value={form.category}
+                onChange={handleChange}
+                ref={categoryInputRef}
+                onFocus={openCategorySuggestions}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setCategorySuggestionsOpen(false);
+                }}
+                placeholder="e.g. Work, Personal"
+                maxLength={60}
+                required
+              />
+              <button
+                type="button"
+                className="category-suggestions-toggle"
+                aria-label="Show category suggestions"
+                aria-expanded={categorySuggestionsOpen}
+                onClick={() => {
+                  if (categorySuggestionsOpen) setCategorySuggestionsOpen(false);
+                  else openCategorySuggestions();
+                }}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {categorySuggestionsOpen && (
+                <div className={`dropdown-menu category-suggestions${categorySuggestionsOpenUp ? " opens-up" : ""}`} role="listbox" aria-label="Category suggestions">
+                  {visibleCategorySuggestions.length > 0 ? (
+                    visibleCategorySuggestions.map((name) => (
+                      <button
+                        type="button"
+                        className="dropdown-option"
+                        role="option"
+                        aria-selected={form.category === name}
+                        key={name}
+                        onClick={() => {
+                          handleFieldChange("category", name);
+                          setCategorySuggestionsOpen(false);
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))
+                  ) : (
+                    <p className="dropdown-empty">Keep typing to add this custom category.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
           <label>Deadline
             <input className="input" type="date" name="deadline" value={form.deadline} onChange={handleChange} />
           </label>

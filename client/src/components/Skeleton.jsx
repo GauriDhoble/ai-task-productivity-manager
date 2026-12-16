@@ -18,7 +18,7 @@ export function TableSkeleton({ rows = 5 }) {
 export function DetailSkeleton() {
   return (
     <div aria-label="Loading task">
-      <div className="skeleton" style={{ width: 320, height: 28, marginBottom: 20 }} />
+      <div className="skeleton" style={{ width: "100%", maxWidth: 320, height: 28, marginBottom: 20 }} />
       <div className="detail-grid">
         <div className="detail-main">
           <div className="detail-card"><div className="skeleton" /><div className="skeleton short" /></div>
