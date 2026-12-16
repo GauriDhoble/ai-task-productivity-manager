@@ -6,6 +6,7 @@ const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const updateUser = (userData) => setUser(userData);
 
   // app khulte hi token se user wapas pehchano
   useEffect(() => {
@@ -14,7 +15,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    getMe()
+    getMe() 
       .then((res) => setUser(res.data.user))
       .catch(() => localStorage.removeItem("token"))
       .finally(() => setLoading(false));
@@ -31,7 +32,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

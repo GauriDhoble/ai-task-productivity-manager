@@ -138,6 +138,26 @@ a { color: #4F46E5; font-weight: 600; text-decoration: none; }
 .modal label { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.task-editor-modal {
+  width: min(1280px, calc(100vw - 48px)); max-width: 1280px; height: min(82vh, 760px);
+  max-height: calc(100vh - 32px); padding: 0; overflow: visible; display: block; background: transparent;
+}
+.task-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; height: 100%; }
+.task-details-panel, .task-ai-panel {
+  min-width: 0; min-height: 0; padding: 28px; background: #fff; border: 1px solid #ECECF3;
+  border-radius: 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+}
+.task-details-panel h2 { margin: 0; font-size: 22px; }
+.task-description-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.task-form-actions { margin-top: auto; justify-content: flex-start; padding-top: 8px; }
+.task-ai-panel { border-color: #D9D6FE; }
+.task-ai-panel h3 { margin: 0; color: #4F46E5; font-size: 15px; }
+.task-ai-step-list { margin: 0; padding-left: 28px; display: flex; flex-direction: column; gap: 10px; }
+.task-ai-step-list li { padding: 12px 14px; border-radius: 8px; background: #F5F4FF; font-size: 14px; }
+.task-ai-skeleton { display: flex; flex-direction: column; gap: 10px; }
+.task-ai-skeleton .skeleton { height: 42px; }
+.task-ai-generate, .task-ai-add { width: 100%; margin-top: auto; }
+.task-ai-add { background: #0F766E; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 800px) {
@@ -149,6 +169,12 @@ a { color: #4F46E5; font-weight: 600; text-decoration: none; }
   .content { padding: 20px 16px; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .form-row { grid-template-columns: 1fr; }
+  .dashboard-actions { width: 100%; }
+  .dashboard-actions .dashboard-search, .dashboard-actions .btn-primary { flex: 1; width: 0; }
+  .task-editor-modal { width: min(100%, 560px); height: auto; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .task-editor-grid { grid-template-columns: minmax(0, 1fr); height: auto; gap: 14px; }
+  .task-details-panel, .task-ai-panel { padding: 20px; overflow: visible; }
+  .task-ai-panel { min-height: 300px; }
 }
 /* ---------- AI ---------- */
 .ai-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -173,3 +199,61 @@ a { color: #4F46E5; font-weight: 600; text-decoration: none; }
 .skeleton { height: 14px; background: #ECECF3; border-radius: 6px; animation: pulse 1.2s ease-in-out infinite; }
 .skeleton.short { width: 60%; }
 @keyframes pulse { 50% { opacity: 0.5; } }
+
+/* ---------- Search, sort, skeleton ---------- */
+.search-box {
+  flex: 1; min-width: 240px; display: flex; align-items: center; gap: 10px;
+  padding: 0 14px; height: 46px; background: #fff; border: 1px solid #D8D8E6; border-radius: 8px;
+}
+.search-box:focus-within { outline: 2px solid #4F46E5; border-color: transparent; }
+.search-box input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 14px; background: transparent; font-family: inherit; }
+.search-icon { font-size: 18px; color: #5B5B75; }
+.search-clear { border: 0; background: none; color: #5B5B75; cursor: pointer; font-size: 14px; padding: 4px; }
+.filters select.input { height: 46px; }
+.title-link { color: #1B1B2F; font-weight: 600; }
+.title-link:hover { color: #4F46E5; }
+
+.sk-table { background: #fff; border: 1px solid #ECECF3; border-radius: 12px; overflow: hidden; }
+.sk-row { display: flex; align-items: center; gap: 16px; padding: 18px; border-bottom: 1px solid #ECECF3; }
+.sk-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Task detail page ---------- */
+.breadcrumb { font-size: 13px; color: #5B5B75; }
+.detail-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.detail-head h1 { margin: 0; font-size: 26px; }
+.detail-actions { margin-left: auto; display: flex; gap: 10px; }
+.badge-status { background: #EEF0FF; color: #4F46E5; }
+.danger-outline { border-color: #B91C1C; color: #B91C1C; }
+.detail-grid { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.detail-main { flex: 2; min-width: 320px; display: flex; flex-direction: column; gap: 18px; }
+.detail-side { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 16px; }
+.detail-card {
+  background: #fff; border: 1px solid #ECECF3; border-radius: 12px; padding: 22px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.detail-label { font-size: 12px; font-weight: 700; color: #5B5B75; }
+.detail-text { margin: 0; font-size: 14px; line-height: 1.7; }
+.detail-meta { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.detail-meta span { color: #5B5B75; }
+.step-item {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  background: #F5F4FF; border-radius: 8px; font-size: 14px; cursor: pointer;
+}
+
+/* ---------- Task form AI panel ---------- */
+.panel-head { display: flex; align-items: center; justify-content: space-between; }
+.task-ai-buttons { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.task-ai-buttons .task-ai-generate, .task-ai-buttons .task-ai-add { margin-top: 0; flex: 1; width: auto; min-width: 160px; }
+/* ---------- Settings ---------- */
+.settings-grid { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.settings-card {
+  flex: 1; min-width: 300px; max-width: 520px; background: #fff;
+  border: 1px solid #ECECF3; border-radius: 12px; padding: 24px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.settings-card h2 { margin: 0; font-size: 18px; }
+.settings-card label { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
+.settings-card .input:disabled { background: #F7F7FB; color: #5B5B75; cursor: not-allowed; }
+.settings-card .show-pw { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.settings-card .btn-auto { align-self: flex-start; }
+.success-text { color: #0F766E; font-size: 13px; font-weight: 600; margin: 0; }

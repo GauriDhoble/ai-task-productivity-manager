@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { getStats, getTasks } from "../services/taskService";
+import { getStats, getTasks, getCategories } from "../services/taskService";
 import StatCard from "../components/StatCard";
 import ProgressBar from "../components/ProgressBar";
 import TaskTable from "../components/TaskTable";
+import TaskFilters from "../components/TaskFilters";
 import TaskForm from "../components/TaskForm";
 import AiSuggestions from "../components/AiSuggestions";
 import Loader from "../components/Loader";
 import ErrorMessage from "../components/ErrorMessage";
 import EmptyState from "../components/EmptyState";
+
+const DEFAULT_FILTERS = { status: "", priority: "", category: "", sort: "newest" };
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -26,28 +29,74 @@ const pickAiTask = (list) =>
 export default function Dashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [tasksError, setTasksError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showForm, setShowForm] = useState(false);
 
-  const load = useCallback(async () => {
+  // search ko thoda ruk ke bhejo, har key par API call na ho
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(search), 400);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  const loadStats = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-      const [s, t] = await Promise.all([getStats(), getTasks({ limit: 5, sort: "newest" })]);
-      setStats(s.data);
-      setTasks(t.data.tasks);
+      setStatsLoading(true);
+      setStatsError("");
+      const res = await getStats();
+      setStats(res.data);
     } catch {
-      setError("Could not load your dashboard.");
+      setStatsError("Could not load your dashboard.");
     } finally {
-      setLoading(false);
+      setStatsLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await getCategories();
+      setCategories(res.data);
+    } catch {
+      /* category list optional hai */
+    }
+  }, []);
+
+  const loadTasks = useCallback(async () => {
+    try {
+      setTasksLoading(true);
+      setTasksError("");
+      const params = { limit: 5, search: debounced, ...filters };
+      Object.keys(params).forEach((k) => params[k] === "" && delete params[k]);
+      const res = await getTasks(params);
+      setTasks(res.data.tasks);
+    } catch {
+      setTasksError("Could not load tasks.");
+    } finally {
+      setTasksLoading(false);
+    }
+  }, [debounced, filters]);
+
+  useEffect(() => { loadStats(); loadCategories(); }, [loadStats, loadCategories]);
+  useEffect(() => { loadTasks(); }, [loadTasks]);
+
+  const refreshAll = () => {
+    loadStats();
+    loadCategories();
+    loadTasks();
+  };
+
+  const handleFilter = (key, value) => setFilters({ ...filters, [key]: value });
+
+  const hasFilters = debounced || Object.entries(filters).some(([k, v]) => k !== "sort" && v);
 
   return (
     <>
@@ -59,10 +108,10 @@ export default function Dashboard() {
         <button className="btn-primary btn-auto" onClick={() => setShowForm(true)}>+ New task</button>
       </div>
 
-      {loading && <Loader />}
-      {!loading && error && <ErrorMessage message={error} onRetry={load} />}
+      {statsLoading && <Loader />}
+      {!statsLoading && statsError && <ErrorMessage message={statsError} onRetry={refreshAll} />}
 
-      {!loading && !error && stats && (
+      {!statsLoading && !statsError && stats && (
         <>
           <div className="stats-grid">
             <StatCard label="Total" value={stats.total} color="#1B1B2F" />
@@ -78,20 +127,29 @@ export default function Dashboard() {
             <Link to="/tasks">View all</Link>
           </div>
 
+          <TaskFilters
+            search={search}
+            onSearch={setSearch}
+            filters={filters}
+            onChange={handleFilter}
+            categories={categories}
+          />
+
           <div className="dash-grid">
             <div className="dash-main">
-              {tasks.length === 0 ? (
-                <EmptyState
-                  title="No tasks yet"
-                  message="Create your first task to get started."
-                  actionLabel="+ New task"
+             
+              {!tasksLoading && tasksError && <ErrorMessage message={tasksError} onRetry={loadTasks} />}
+              {!tasksLoading && !tasksError && tasks.length === 0 && (
+                <EmptyState 
+                  title={hasFilters ? "No matching tasks" : "No tasks yet"}
+                  message={hasFilters ? "Try changing your search or filters." : "Create your first task to get started."}
+                  actionLabel={hasFilters ? undefined : "+ New task"}
                   onAction={() => setShowForm(true)}
                 />
-              ) : (
-                <TaskTable tasks={tasks} />
               )}
+              {!tasksLoading && !tasksError && tasks.length > 0 && <TaskTable tasks={tasks} />}
             </div>
-            <AiSuggestions task={pickAiTask(tasks)} onApplied={load} />
+            <AiSuggestions task={pickAiTask(tasks)} onApplied={refreshAll} />
           </div>
         </>
       )}
@@ -101,7 +159,7 @@ export default function Dashboard() {
           onClose={() => setShowForm(false)}
           onSaved={() => {
             setShowForm(false);
-            load();
+            refreshAll();
           }}
         />
       )}

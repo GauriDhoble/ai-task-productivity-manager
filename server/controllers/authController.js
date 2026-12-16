@@ -38,3 +38,36 @@ exports.login = async (req, res, next) => {
 exports.getMe = (req, res) => {
   res.json({ user: sendUser(req.user) });
 };
+
+// PUT /api/auth/profile
+exports.updateProfile = async (req, res, next) => {
+  try {
+    req.user.name = req.body.name;
+    await req.user.save();
+    res.json({ user: sendUser(req.user) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/auth/password
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    const user = await User.findById(req.user._id).select("+password");
+    const matches = await bcrypt.compare(currentPassword, user.password);
+    if (!matches) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ message: "New password must be different from the current one" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    res.json({ message: "Password updated successfully" });
+  } catch (err) {
+    next(err);
+  }
+};

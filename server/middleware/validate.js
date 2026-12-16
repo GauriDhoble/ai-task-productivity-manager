@@ -72,3 +72,18 @@ exports.validateAi = [
     .withMessage("Title is required for AI suggestions"),
   handleErrors,
 ];
+
+exports.validateProfile = [
+  body("name").trim().notEmpty().withMessage("Name is required")
+    .isLength({ max: 60 }).withMessage("Name must be 60 characters or less"),
+  handleErrors,
+];
+
+exports.validatePassword = [
+  body("currentPassword").notEmpty().withMessage("Current password is required"),
+  body("newPassword").isLength({ min: 8 }).withMessage("New password must be at least 8 characters"),
+  body("confirmPassword")
+    .custom((value, { req }) => value === req.body.newPassword)
+    .withMessage("Passwords do not match"),
+  handleErrors,
+];
